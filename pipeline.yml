@@ -1,0 +1,68 @@
+trigger:
+  - none
+ 
+resources:
+  - repo: self
+ 
+variables:
+  imageRepository: 'edutech-api'
+  containerRegistry: 'codincityaimlacr.azurecr.io'
+  dockerfilePath: '$(Build.SourcesDirectory)/Dockerfile'
+  tag: '$(Build.BuildId)'
+ 
+  vmImageName: 'ubuntu-latest'
+ 
+stages:
+  - stage: Build
+    displayName: Build and push stage
+    jobs:
+      - job: Build
+        displayName: Build
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          # Azure CLI Login to ensure access to ACR
+          - task: AzureCLI@2
+            displayName: 'Login to Azure'
+            inputs:
+              azureSubscription: 'retrivalapisc'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                az acr login --name codincityaimlacr
+ 
+          # Build the Docker image
+          - task: Docker@2
+            displayName: Build Docker image
+            inputs:
+              command: build
+              repository: '$(containerRegistry)/$(imageRepository)'
+              dockerfile: $(dockerfilePath)
+              tags: |
+                $(tag)
+ 
+          # Push the Docker image to ACR
+          - task: Docker@2
+            displayName: Push Docker image to ACR
+            inputs:
+              command: push
+              repository: '$(containerRegistry)/$(imageRepository)'
+              tags: |
+                $(tag)
+
+  - stage: Deploy
+    displayName: Deploy to Azure Web App
+    dependsOn: Build  # Ensure this stage runs after the Build stage
+    jobs:
+      - job: Deploy
+        displayName: Deploy
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+        # Deploy to Azure Web App using container task
+          - task: AzureWebAppContainer@1
+            displayName: 'Deploy to Azure Web App'
+            inputs:
+              azureSubscription: 'retrivalapiwebsc'
+              appName: 'edutech-api'
+              containers: '$(containerRegistry)/$(imageRepository):$(tag)'

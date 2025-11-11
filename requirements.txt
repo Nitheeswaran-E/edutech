@@ -1,0 +1,14 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.0
+python-dotenv==1.0.1
+azure-storage-blob==12.23.1
+openai==1.54.3
+requests==2.32.3
+numpy==2.1.2
+PyMuPDF==1.24.10
+python-docx==1.1.2
+psycopg[binary]==3.2.3
+pydantic==2.9.2
+# (remove these if present)
+# langchain
+# langchain-openai
